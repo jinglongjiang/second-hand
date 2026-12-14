@@ -120,6 +120,15 @@ class CrowdSim(gym.Env):
         else:
             raise NotImplementedError
         self.case_counter = {'train': 0, 'test': 0, 'val': 0}
+        # q1nav options; unset = original behaviour. p_yield: each human sees (yields to) the robot with this
+        # probability, overriding robot.visible. human_speed: 'v' or 'lo,hi' -> v_pref ~ U(lo,hi) and ORCA prefers v_pref
+        p_yield = config.get('sim', 'p_yield', fallback=None)
+        self.p_yield = None if p_yield is None else float(p_yield)
+        human_speed = config.get('sim', 'human_speed', fallback=None)
+        speeds = None if human_speed is None else [float(v) for v in human_speed.split(',')]
+        self.human_speed = None if speeds is None else (speeds[0], speeds[-1])  # '1.5' -> (1.5, 1.5)
+        if self.p_yield is not None or self.human_speed is not None:
+            logging.info('q1nav options: p_yield=%s human_speed=%s', self.p_yield, self.human_speed)
 
         logging.info('human number: {}'.format(self.human_num))
         if self.randomize_attributes:
@@ -346,6 +355,8 @@ class CrowdSim(gym.Env):
                     self.generate_random_human_position(human_num=human_num, rule=self.train_val_sim)
                 else:
                     self.generate_random_human_position(human_num=self.human_num, rule=self.test_sim)
+                if self.p_yield is not None or self.human_speed is not None:
+                    self.apply_human_options(counter_offset[phase] + self.case_counter[phase])
                 # case_counter is always between 0 and case_size[phase]
                 self.case_counter[phase] = (self.case_counter[phase] + 1) % self.case_size[phase]
             else:
@@ -377,6 +388,18 @@ class CrowdSim(gym.Env):
             raise NotImplementedError
 
         return ob
+
+    def apply_human_options(self, seed):
+        # own stream, so start/goal placement (main np.random stream) is the same for every option value
+        rng = np.random.default_rng([seed, 1])
+        for human in self.humans:
+            u_yield, u_speed = rng.random(2)
+            if self.p_yield is not None:
+                human.yields = bool(u_yield < self.p_yield)
+            if self.human_speed is not None:
+                lo, hi = self.human_speed
+                human.v_pref = lo + u_speed * (hi - lo)
+                human.policy.pref_speed = human.v_pref
 
     def observe(self, ob):
         # out-of-range humans become one static placeholder 6 m behind the robot (gap > range), keeping SARL's fixed crowd size
@@ -679,7 +702,8 @@ class CrowdSim(gym.Env):
             for human in self.humans:
                 # observation for humans is always coordinates
                 ob = [other_human.get_observable_state() for other_human in self.humans if other_human != human]
-                if self.robot.visible:
+                sees_robot = self.robot.visible if self.p_yield is None else human.yields
+                if sees_robot:
                     ob += [self.robot.get_observable_state()]
                 human_actions.append(human.act(ob))
             self._human_actions_key, self._human_actions = key, human_actions

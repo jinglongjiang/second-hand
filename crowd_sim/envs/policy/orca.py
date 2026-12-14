@@ -64,6 +64,7 @@ class ORCA(Policy):
         self.time_horizon_obst = 5
         self.radius = 0.3
         self.max_speed = 1
+        self.pref_speed = None
         self.sim = None
 
     def configure(self, config):
@@ -112,7 +113,10 @@ class ORCA(Policy):
         # Set the preferred velocity to be a vector of unit magnitude (speed) in the direction of the goal.
         velocity = np.array((self_state.gx - self_state.px, self_state.gy - self_state.py))
         speed = np.linalg.norm(velocity)
-        pref_vel = velocity / speed if speed > 1 else velocity
+        if self.pref_speed is None:
+            pref_vel = velocity / speed if speed > 1 else velocity
+        else:  # q1nav human_speed: cruise at v_pref instead of unit speed
+            pref_vel = velocity / speed * self.pref_speed if speed > self.pref_speed else velocity
 
         # Perturb a little to avoid deadlocks due to perfect symmetry.
         # perturb_angle = np.random.random() * 2 * np.pi
