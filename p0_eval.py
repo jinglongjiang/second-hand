@@ -45,7 +45,7 @@ def main():
     policy.time_feat = env_config.getboolean('tm', 'time_feat', fallback=False)
     policy.cpa_feat = env_config.getboolean('tm', 'cpa_feat', fallback=False)
     policy.configure(policy_config)
-    policy.get_model().load_state_dict(torch.load(args.weights))
+    policy.get_model().load_state_dict(torch.load(args.weights, map_location='cpu'))
     if args.p_yield is not None:
         env_config.set('sim', 'p_yield', args.p_yield)
     if args.human_speed is not None:
