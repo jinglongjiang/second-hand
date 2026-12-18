@@ -18,3 +18,5 @@ from crowd_nav.policy.qrsarl import QRSARL
 policy_factory['qrsarl'] = QRSARL
 from crowd_nav.policy.enssarl import EnsSARL
 policy_factory['enssarl'] = EnsSARL
+from crowd_nav.policy.react_plan import ReactPlan
+policy_factory['react_plan'] = ReactPlan

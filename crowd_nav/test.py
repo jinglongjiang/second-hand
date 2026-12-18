@@ -4,7 +4,7 @@ import configparser
 import os
 import torch
 import numpy as np
-import gym
+from crowd_sim.envs.crowd_sim import CrowdSim
 from crowd_nav.utils.explorer import Explorer
 from crowd_nav.policy.policy_factory import policy_factory
 from crowd_sim.envs.utils.robot import Robot
@@ -60,7 +60,7 @@ def main():
     if policy.trainable:
         if args.model_dir is None:
             parser.error('Trainable policy must be specified with a model weights directory')
-        policy.get_model().load_state_dict(torch.load(model_weights))
+        policy.get_model().load_state_dict(torch.load(model_weights, map_location=device))
         if os.environ.get('P1_ENSEMBLE'):
             # probe: the value is the mean over rl_model.pth and the extra weight files listed in P1_ENSEMBLE
             import copy
@@ -76,7 +76,7 @@ def main():
     # configure environment
     env_config = configparser.RawConfigParser()
     env_config.read(env_config_file)
-    env = gym.make('CrowdSim-v0')
+    env = CrowdSim()
     env.configure(env_config)
     if args.square:
         env.test_sim = 'square_crossing'

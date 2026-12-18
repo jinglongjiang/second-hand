@@ -7,8 +7,7 @@ import shutil
 import random
 import numpy as np
 import torch
-import gym
-import git
+from crowd_sim.envs.crowd_sim import CrowdSim
 from crowd_sim.envs.utils.robot import Robot
 from crowd_nav.utils.trainer import Trainer
 from crowd_nav.utils.memory import ReplayMemory
@@ -60,7 +59,7 @@ def main():
     level = logging.INFO if not args.debug else logging.DEBUG
     logging.basicConfig(level=level, handlers=[stdout_handler, file_handler],
                         format='%(asctime)s, %(levelname)s: %(message)s', datefmt="%Y-%m-%d %H:%M:%S")
-    logging.info('Source head: 75a89daad733cb54cebe031f767c9e6583fbf100; seed: %d', args.seed)
+    logging.info('Source manifest SHA256: %s; seed: %d', os.getenv('Q1_SOURCE_SHA256', 'unrecorded'), args.seed)
     device = torch.device("cuda:0" if torch.cuda.is_available() and args.gpu else "cpu")
     logging.info('Using device: %s', device)
 
@@ -82,7 +81,7 @@ def main():
     # configure environment
     env_config = configparser.RawConfigParser()
     env_config.read(args.env_config)
-    env = gym.make('CrowdSim-v0')
+    env = CrowdSim()  # Same unwrapped environment as p0_eval.py on both Gym versions.
     env.configure(env_config)
     robot = Robot(env_config, 'robot')
     env.set_robot(robot)
@@ -150,6 +149,7 @@ def main():
     policy.set_env(env)  # X3: transform() needs the env's warning-zone parameters already during imitation learning
 
     # imitation learning
+    new_il = False
     if args.resume:
         if not os.path.exists(rl_weight_file):
             logging.error('RL weights does not exist')
@@ -182,14 +182,17 @@ def main():
             trainer.optimize_epoch(il_epochs)
         if risk is not None:
             train_risk('IL', risk_il_batches)
-        torch.save(model.state_dict(), il_weight_file)
-        logging.info('Finish imitation learning. Weights saved.')
-        logging.info('Experience set size: %d/%d', len(memory), memory.capacity)
+        new_il = True
     if demo_keep:
         # [ra] demo_keep: this share of the replay stays ORCA demonstrations for the whole RL phase
         assert memory.is_full()
         memory.protected = memory.position = int(capacity * demo_keep)
     explorer.update_target_model(model)
+    if new_il:
+        # ReactPlan fits its reaction model during the first target sync.
+        torch.save(model.state_dict(), il_weight_file)
+        logging.info('Finish imitation learning. Weights saved.')
+        logging.info('Experience set size: %d/%d', len(memory), memory.capacity)
 
     # reinforcement learning
     policy.set_env(env)

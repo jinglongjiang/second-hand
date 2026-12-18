@@ -1,0 +1,10 @@
+/path/to/work/repro2/claude/p1dyn /path/to/work/repro2/claude/p1dyn/runs/r1dynnqg-h20-10k-s42 policy-nq.config runs/states.pkl vp/base-s42.npz
+/path/to/work/repro2/claude/p1dyn /path/to/work/repro2/claude/p1dyn/runs/r1dynnqg-h20-10k-s47 policy-nq.config runs/states.pkl vp/base-s47.npz
+/path/to/work/repro2/claude/p1dyn /path/to/work/repro2/claude/p1dyn/runs/r1dynnqg-h20-10k-s48 policy-nq.config runs/states.pkl vp/base-s48.npz
+/path/to/work/repro2/claude/p1dyn /path/to/work/repro2/bidrun/runs/base-s49 policy-nq.config runs/states.pkl vp/base-s49.npz
+/path/to/work/repro2/claude/p1dyn /path/to/work/repro2/bidrun/runs/base-s50 policy-nq.config runs/states.pkl vp/base-s50.npz
+/path/to/work/repro2/bidrun/viv /path/to/work/repro2/bidrun/runs/viv-s42 policy-viv.config runs/states.pkl vp/viv-s42.npz
+/path/to/work/repro2/bidrun/viv /path/to/work/repro2/bidrun/runs/viv-s47 policy-viv.config runs/states.pkl vp/viv-s47.npz
+/path/to/work/repro2/bidrun/viv /path/to/work/repro2/bidrun/runs/viv-s48 policy-viv.config runs/states.pkl vp/viv-s48.npz
+/path/to/work/repro2/bidrun/viv /path/to/work/repro2/bidrun/runs/viv-s49 policy-viv.config runs/states.pkl vp/viv-s49.npz
+/path/to/work/repro2/bidrun/viv /path/to/work/repro2/bidrun/runs/viv-s50 policy-viv.config runs/states.pkl vp/viv-s50.npz
